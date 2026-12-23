@@ -4,7 +4,13 @@
   let volume = read();
   function render() {
     document.querySelectorAll("[data-sound-volume]").forEach(input => { input.value = volume; });
-    document.querySelectorAll("[data-volume-value]").forEach(output => { const value = volume + "%"; if (output.textContent !== value) output.textContent = value; });
+    document.querySelectorAll("[data-volume-value]").forEach(output => {
+      const value = volume + "%";
+      const text = output.firstChild;
+      if (text && text.nodeType === 3 && !text.nextSibling) {
+        if (text.nodeValue !== value) text.nodeValue = value;
+      } else if (output.textContent !== value) output.textContent = value;
+    });
     document.querySelectorAll("[data-volume-down]").forEach(button => { button.disabled = volume <= 0; });
     document.querySelectorAll("[data-volume-up]").forEach(button => { button.disabled = volume >= 100; });
   }

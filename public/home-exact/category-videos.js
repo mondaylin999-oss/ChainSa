@@ -14,7 +14,10 @@
       const label = document.documentElement.lang === "my"
         ? (paused ? "ဗီဒီယိုများ ဖွင့်ရန်" : "ဗီဒီယိုများ ခေတ္တရပ်ရန်")
         : (paused ? "Play videos" : "Pause videos");
-      if (button.textContent !== label) button.textContent = label;
+      const text = button.firstChild;
+      if (text && text.nodeType === 3 && !text.nextSibling) {
+        if (text.nodeValue !== label) text.nodeValue = label;
+      } else if (button.textContent !== label) button.textContent = label;
       button.setAttribute("aria-pressed", String(paused));
     });
   }

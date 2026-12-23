@@ -6,7 +6,13 @@
     document.querySelectorAll('[data-home-theme-toggle]').forEach(function (button) {
       button.setAttribute('aria-checked', String(theme === 'dark'));
       button.setAttribute('title', theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode');
-      button.textContent = theme === 'dark' ? '☾ Dark mode' : '☀ Light mode';
+      var label = theme === 'dark' ? '☾ Dark mode' : '☀ Light mode';
+      var text = button.firstChild;
+      if (text && text.nodeType === 3 && !text.nextSibling) {
+        if (text.nodeValue !== label) text.nodeValue = label;
+      } else if (button.textContent !== label) {
+        button.textContent = label;
+      }
     });
     window.dispatchEvent(new Event('earthlens-theme-change'));
   }

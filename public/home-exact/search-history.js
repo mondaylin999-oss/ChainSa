@@ -16,6 +16,16 @@
     if (!root) return;
     renderedLocale = document.documentElement.lang;
     var my = renderedLocale === "my";
+    var mount = root.querySelector(":scope > [data-external-dom='history']");
+    if (!mount) {
+      mount = element("div", "", undefined);
+      mount.setAttribute("data-external-dom", "history");
+      mount.setAttribute("translate", "no");
+      root.appendChild(mount);
+    }
+    Array.prototype.forEach.call(root.children, function (child) {
+      if (child !== mount) child.hidden = true;
+    });
     var fragment = document.createDocumentFragment();
     if (state.error) fragment.appendChild(element("p", "history-notice", state.error));
     if (state.loading) fragment.appendChild(element("p", "history-empty", my ? "မှတ်တမ်းများ ဖွင့်နေသည်…" : "Opening saved searches…"));
@@ -59,7 +69,7 @@
       });
       fragment.appendChild(grid);
     }
-    root.replaceChildren(fragment);
+    mount.replaceChildren(fragment);
   }
   function initialize() {
     var next = document.querySelector("[data-recent-history]");

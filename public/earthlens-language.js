@@ -433,29 +433,41 @@
     return result;
   }
 
+  function isHomeDocument() {
+    return /\/home-exact\//.test(location.pathname) || !!document.getElementById("dc-root") || !!document.querySelector("x-dc");
+  }
+
   function apply(locale) {
     current = locale === "my" ? "my" : "en";
     document.documentElement.lang = current;
-    document.querySelectorAll("a").forEach(function (link) {
-      var englishLabel = link.textContent.trim();
-      if (englishLabel && !link.hasAttribute("data-earthlens-english-label")) link.setAttribute("data-earthlens-english-label", englishLabel);
-    });
-    var walker = document.createTreeWalker(document.documentElement, NodeFilter.SHOW_TEXT);
-    var node;
-    while ((node = walker.nextNode())) {
-      if (node.parentElement && /^(SCRIPT|STYLE)$/.test(node.parentElement.tagName)) continue;
-      var original = node.nodeValue || "";
-      var trimmed = original.trim();
-      if (!trimmed) continue;
-      var translated = textFor(trimmed);
-      if (translated !== trimmed) node.nodeValue = original.replace(trimmed, translated);
-    }
-    document.querySelectorAll("[placeholder], [aria-label], [title], [alt]").forEach(function (element) {
-      ["placeholder", "aria-label", "title", "alt"].forEach(function (attribute) {
-        var value = element.getAttribute(attribute);
-        if (value) element.setAttribute(attribute, textFor(value));
+    document.documentElement.setAttribute("translate", "no");
+    if (document.body) document.body.setAttribute("translate", "no");
+    // The Next.js pages render English and Myanmar through React. Rewriting those
+    // text nodes here desynchronizes reconciliation and throws removeChild.
+    if (isHomeDocument()) {
+      document.querySelectorAll("a").forEach(function (link) {
+        var englishLabel = link.textContent.trim();
+        if (englishLabel && !link.hasAttribute("data-earthlens-english-label")) link.setAttribute("data-earthlens-english-label", englishLabel);
       });
-    });
+      var walker = document.createTreeWalker(document.documentElement, NodeFilter.SHOW_TEXT);
+      var node;
+      while ((node = walker.nextNode())) {
+        if (node.parentElement && /^(SCRIPT|STYLE)$/.test(node.parentElement.tagName)) continue;
+        if (node.parentElement && node.parentElement.closest("[data-external-dom], #home-recovery")) continue;
+        var original = node.nodeValue || "";
+        var trimmed = original.trim();
+        if (!trimmed) continue;
+        var translated = textFor(trimmed);
+        if (translated !== trimmed) node.nodeValue = original.replace(trimmed, translated);
+      }
+      document.querySelectorAll("[placeholder], [aria-label], [title], [alt]").forEach(function (element) {
+        if (element.closest("[data-external-dom], #home-recovery")) return;
+        ["placeholder", "aria-label", "title", "alt"].forEach(function (attribute) {
+          var value = element.getAttribute(attribute);
+          if (value) element.setAttribute(attribute, textFor(value));
+        });
+      });
+    }
     document.querySelectorAll("[data-earthlens-language]").forEach(function (button) {
       button.setAttribute("aria-pressed", String(button.getAttribute("data-earthlens-language") === current));
       button.classList.toggle("language-active", button.getAttribute("data-earthlens-language") === current);
@@ -511,6 +523,15 @@
     try { return localStorage.getItem("earthlens-language") === "my" ? "my" : "en"; } catch (_) { return "en"; }
   }
   apply(readSaved());
-  var observer = new MutationObserver(function () { apply(current); });
+  var scheduled = 0;
+  var observer = new MutationObserver(function () {
+    if (scheduled) return;
+    scheduled = requestAnimationFrame(function () {
+      scheduled = 0;
+      observer.disconnect();
+      apply(current);
+      observer.observe(document.documentElement, { childList: true, characterData: true, subtree: true });
+    });
+  });
   observer.observe(document.documentElement, { childList: true, characterData: true, subtree: true });
 })();

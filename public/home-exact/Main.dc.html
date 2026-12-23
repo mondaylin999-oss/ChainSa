@@ -1,7 +1,8 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" translate="no" class="notranslate">
 <head>
 <meta charset="utf-8">
+<meta name="google" content="notranslate">
 <link rel="stylesheet" href="/earthlens-palette.css">
 <link rel="stylesheet" href="/brand-buttons.css">
 <link rel="stylesheet" href="/history.css">
@@ -15,7 +16,7 @@
 <script src="./hero-video.js" defer></script>
 <script src="./search-history.js" defer></script>
 </head>
-<body>
+<body translate="no" class="notranslate">
 <x-dc>
 <helmet>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=Padauk:wght@400;700&amp;display=swap">
@@ -519,5 +520,35 @@ document.addEventListener('click', function(event) {
 <script src="./category-videos.js"></script>
 <script src="./howto-runner.js"></script>
 <script src="./sound-settings.js"></script>
-<script src="./finding-previews.js"></script></body>
+<script src="./finding-previews.js"></script>
+<script>
+(function () {
+  function recover(message) {
+    if (document.getElementById("home-recovery")) return;
+    var panel = document.createElement("div");
+    panel.id = "home-recovery";
+    panel.setAttribute("role", "alert");
+    panel.setAttribute("translate", "no");
+    panel.style.cssText = "position:fixed;left:16px;right:16px;top:16px;z-index:9999;padding:18px 20px;border-radius:16px;background:#1a1020;color:#fff;font:600 15px Inter,Padauk,system-ui,sans-serif;box-shadow:0 16px 40px #0008";
+    var title = document.createElement("p");
+    title.textContent = "The home screen could not stay in sync with the browser.";
+    var detail = document.createElement("p");
+    detail.textContent = message || "";
+    var button = document.createElement("button");
+    button.type = "button";
+    button.textContent = "Reload";
+    button.onclick = function () { location.reload(); };
+    panel.append(title, detail, button);
+    document.body.appendChild(panel);
+  }
+  window.addEventListener("error", function (event) {
+    if (event.message && String(event.message).indexOf("removeChild") !== -1) recover(event.message);
+  });
+  new MutationObserver(function () {
+    var banner = document.querySelector(".sc-placeholder-error");
+    if (banner && /removeChild/.test(banner.textContent || "")) recover(banner.textContent || "");
+  }).observe(document.documentElement, { childList: true, subtree: true });
+})();
+</script>
+</body>
 </html>
