@@ -112,9 +112,21 @@
 .workspace-chart-help {padding:15px 0;color:var(--et-c3b6ff,#c3b6ff);font-size:12px}
 .workspace-chart-help p {font-size:12px;line-height:1.8;color:var(--et-a6b3d0,#acb9cf)}
 .workspace-chart-help summary,.workspace-source-details summary {cursor:pointer;line-height:1.7}
-.observation-brief {display:grid;gap:18px}
-.observation-brief-section {border:1px solid var(--et-1f2b52,#26324c);border-radius:14px;background:var(--et-0c1532,#0c1532);padding:16px 18px}
-.observation-brief-section h3 {margin:6px 0 10px;color:var(--et-ffffff,#fff);font-size:18px;font-weight:600}
+.observation-brief {display:grid;gap:10px}
+.observation-brief-hint {margin:0;color:var(--et-a6b3d0,#acb9cf);font-size:12px;line-height:1.6}
+.observation-brief-section {border:1px solid var(--et-1f2b52,#26324c);border-radius:14px;background:var(--et-0c1532,#0c1532);padding:0}
+.observation-brief-toggle {display:flex;align-items:center;gap:12px;width:100%;padding:12px 14px;border:0;border-radius:14px;background:transparent;color:inherit;text-align:left;cursor:pointer}
+.observation-brief-toggle:hover,.observation-brief-toggle:focus-visible {background:var(--et-0a1228,#0a1228)}
+.observation-brief-toggle:focus-visible {outline:2px solid #7ba989;outline-offset:2px}
+.observation-brief-toggle-copy {display:grid;gap:2px;min-width:0;flex:1}
+.observation-brief-section h3 {margin:0;color:var(--et-ffffff,#fff);font-size:16px;font-weight:600;line-height:1.35}
+.observation-brief-arrow {display:grid;place-items:center;width:32px;height:32px;flex:0 0 auto;border:1px solid var(--et-1f2b52,#26324c);border-radius:999px;color:var(--et-c5cee8,#c5cee8)}
+.observation-brief-arrow svg {transition:transform .2s ease}
+.observation-brief-section.is-open .observation-brief-arrow svg {transform:rotate(180deg)}
+.observation-brief-panel {display:grid;grid-template-rows:0fr;transition:grid-template-rows .22s ease}
+.observation-brief-section.is-open .observation-brief-panel {grid-template-rows:1fr}
+.observation-brief-panel-inner {overflow:hidden;padding:0 16px}
+.observation-brief-section.is-open .observation-brief-panel-inner {padding:0 16px 16px}
 .observation-brief-section h4 {margin:0 0 8px;color:var(--et-e9edfa,#e9edfa);font-size:14px}
 .observation-brief-section p {margin:0 0 10px;color:var(--et-c5cee8,#c5cee8);font-size:13px;line-height:1.75}
 .observation-brief-section p:last-child {margin-bottom:0}

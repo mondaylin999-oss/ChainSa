@@ -1,9 +1,12 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useEffect, useId, useState, type ReactNode } from "react";
+import { ChevronDown } from "lucide-react";
 import type { ObservationResponse } from "../client/data-service";
 import { indicatorName, spatialBasisName } from "../workspace-copy";
 import { answerFormat } from "@/features/earthlens-chat/config/answer-format";
+
+type BriefSectionId = "place" | "observed" | "unusual" | "next" | "prepare" | "graph" | "source";
 
 const number = (value: number | null | undefined, lang: "en" | "my") =>
   value == null || !Number.isFinite(value) ? "—" : new Intl.NumberFormat(lang === "my" ? "my-MM" : "en", { maximumFractionDigits: 2 }).format(value);
@@ -20,11 +23,15 @@ export function ObservationBrief({ result, lang, chart, details }: { result: Obs
   const comparison = result.context?.comparison;
   const outlook = result.context?.outlook;
   const cards = preparationCards(result, lang);
+  const uid = useId();
+  const resultKey = `${result.dataset.id}|${result.period.start}|${result.period.end}|${result.observedAt}`;
+  const [open, setOpen] = useState<Partial<Record<BriefSectionId, boolean>>>({});
+  useEffect(() => { setOpen({}); }, [resultKey]);
+  const toggle = (id: BriefSectionId) => setOpen(current => ({ ...current, [id]: !current[id] }));
 
   return <div className="observation-brief" lang={lang}>
-    <section className="observation-brief-section" aria-labelledby="brief-place">
-      <p className="workspace-eyebrow">{t("1 · PLACE AND PERIOD", "၁ · နေရာနှင့် ကာလ")}</p>
-      <h3 id="brief-place">{placeName} · {indicator}</h3>
+    <p className="observation-brief-hint">{t("Each section stays closed. Click the arrow to open the full note.", "အပိုင်းတစ်ခုချင်းစီကို ပိတ်ထားသည်။ အပြည့်အစုံဖတ်ရန် မြှားကို နှိပ်ပါ။")}</p>
+    <BriefSection id="place" uid={uid} open={!!open.place} onToggle={() => toggle("place")} eyebrow={t("1 · PLACE AND PERIOD", "၁ · နေရာနှင့် ကာလ")} title={`${placeName} · ${indicator}`} headingId="brief-place" openLabel={t("Open section", "အပိုင်းကို ဖွင့်ရန်")} closeLabel={t("Close section", "အပိုင်းကို ပိတ်ရန်")}>
       <dl className="workspace-result-summary">
         <div><dt>{t("Selected location", "ရွေးထားသော တည်နေရာ")}</dt><dd>{placeName}<small>{result.location?.type === "township" ? t("Township", "မြို့နယ်") : t("Regional reference point", "ဒေသကိုယ်စားပြု တည်နေရာ")}</small></dd></div>
         <div><dt>{t("Indicator", "ညွှန်ကိန်း")}</dt><dd>{indicator}<small>{result.dataset.unit}</small></dd></div>
@@ -33,11 +40,9 @@ export function ObservationBrief({ result, lang, chart, details }: { result: Obs
         <div><dt>{t("Latest valid observation", "နောက်ဆုံး မှန်ကန်သော တိုင်းတာချက်")}</dt><dd>{number(latest?.value, lang)} {result.dataset.unit}<small>{latest?.date ?? "—"}</small></dd></div>
         <div><dt>{t("Valid / missing readings", "မှန်ကန် / ပျောက်နေသော တန်ဖိုးများ")}</dt><dd>{valid.length} / {result.missingCount}</dd></div>
       </dl>
-    </section>
+    </BriefSection>
 
-    <section className="observation-brief-section" aria-labelledby="brief-observed">
-      <p className="workspace-eyebrow">{t("2 · WHAT THE OBSERVATIONS SHOW", "၂ · တိုင်းတာချက်များက ဖော်ပြသည့်အရာ")}</p>
-      <h3 id="brief-observed">{t("Observed conditions", "တွေ့ရှိသော အခြေအနေ")}</h3>
+    <BriefSection id="observed" uid={uid} open={!!open.observed} onToggle={() => toggle("observed")} eyebrow={t("2 · WHAT THE OBSERVATIONS SHOW", "၂ · တိုင်းတာချက်များက ဖော်ပြသည့်အရာ")} title={t("Observed conditions", "တွေ့ရှိသော အခြေအနေ")} headingId="brief-observed" openLabel={t("Open section", "အပိုင်းကို ဖွင့်ရန်")} closeLabel={t("Close section", "အပိုင်းကို ပိတ်ရန်")}>
       {valid.length ? <p>{rainfall
         ? t(
             `${placeName} recorded ${number(total, lang)} mm of rainfall from ${valid[0].date} to ${latest!.date}. The daily average was ${number(result.summary.mean, lang)} mm/day, the lowest day was ${number(result.summary.min, lang)} mm/day, and the highest day was ${number(result.summary.max, lang)} mm/day.`,
@@ -49,11 +54,9 @@ export function ObservationBrief({ result, lang, chart, details }: { result: Obs
           )} {t("Missing readings are left out and are not treated as zero.", "ပျောက်နေသော တန်ဖိုးများကို မထည့်တွက်ဘဲ သုညအဖြစ် မသတ်မှတ်ပါ။")}</p>
         : <p>{t("NASA returned no valid observations for this selection and period.", "ဤရွေးချယ်မှုနှင့် ကာလအတွက် NASA မှ မှန်ကန်သော တိုင်းတာချက် မရရှိပါ။")}</p>}
       <p className="observation-brief-note">{t("These figures describe the past at the sampled location. They are not a forecast.", "ဤကိန်းဂဏန်းများသည် နမူနာယူထားသော နေရာ၏ အတိတ်အခြေအနေဖြစ်ပြီး ခန့်မှန်းချက် မဟုတ်ပါ။")}</p>
-    </section>
+    </BriefSection>
 
-    <section className="observation-brief-section" aria-labelledby="brief-unusual">
-      <p className="workspace-eyebrow">{t("3 · HOW UNUSUAL IT IS", "၃ · မည်မျှ ပုံမှန်မဟုတ်သနည်း")}</p>
-      <h3 id="brief-unusual">{t("Compared with the same dates in past years", "ယခင်နှစ်များ၏ တူညီသော ရက်များနှင့် နှိုင်းယှဉ်ချက်")}</h3>
+    <BriefSection id="unusual" uid={uid} open={!!open.unusual} onToggle={() => toggle("unusual")} eyebrow={t("3 · HOW UNUSUAL IT IS", "၃ · မည်မျှ ပုံမှန်မဟုတ်သနည်း")} title={t("Compared with the same dates in past years", "ယခင်နှစ်များ၏ တူညီသော ရက်များနှင့် နှိုင်းယှဉ်ချက်")} headingId="brief-unusual" openLabel={t("Open section", "အပိုင်းကို ဖွင့်ရန်")} closeLabel={t("Close section", "အပိုင်းကို ပိတ်ရန်")}>
       {comparison?.available ? <p>{comparisonText(comparison, lang)}</p> : <p>{unavailableReason(comparison?.reason, lang) ?? t("A past-year comparison is not available for this indicator. The selected observations are shown on their own.", "ဤညွှန်ကိန်းအတွက် ယခင်နှစ်နှိုင်းယှဉ်ချက် မရရှိနိုင်ပါ။ ရွေးထားသော တိုင်းတာချက်များကိုသာ ပြထားသည်။")}</p>}
       {comparison?.available && comparison.typical !== undefined && <dl className="workspace-result-summary">
         <div><dt>{comparison.metric === "period-total" ? t("This period", "ဤကာလ") : t("This period average", "ဤကာလ ပျမ်းမျှ")}</dt><dd>{number(comparison.value, lang)} {comparison.unit}</dd></div>
@@ -61,11 +64,9 @@ export function ObservationBrief({ result, lang, chart, details }: { result: Obs
         <div><dt>{t("Past years used", "အသုံးပြုသော ယခင်နှစ်များ")}</dt><dd>{comparison.pastYears ?? "—"}</dd></div>
         <div><dt>{t("Percentile among past years", "ယခင်နှစ်များနှင့် နှိုင်းယှဉ် ရာခိုင်နှုန်း")}</dt><dd>{comparison.percentile == null ? t("Not ranked", "အဆင့်မသတ်မှတ်ပါ") : `${number(comparison.percentile, lang)}`}</dd></div>
       </dl>}
-    </section>
+    </BriefSection>
 
-    <section className="observation-brief-section" aria-labelledby="brief-next">
-      <p className="workspace-eyebrow">{t("4 · WHAT TO WATCH NEXT", "၄ · နောက်ထပ် စောင့်ကြည့်ရန်")}</p>
-      <h3 id="brief-next">{t("Next 30 days", "လာမည့် ရက် ၃၀")}</h3>
+    <BriefSection id="next" uid={uid} open={!!open.next} onToggle={() => toggle("next")} eyebrow={t("4 · WHAT TO WATCH NEXT", "၄ · နောက်ထပ် စောင့်ကြည့်ရန်")} title={t("Next 30 days", "လာမည့် ရက် ၃၀")} headingId="brief-next" openLabel={t("Open section", "အပိုင်းကို ဖွင့်ရန်")} closeLabel={t("Close section", "အပိုင်းကို ပိတ်ရန်")}>
       <p>{t("A reliable 30-day forecast cannot be calculated yet.", "ယုံကြည်စိတ်ချရသော ရက် ၃၀ ခန့်မှန်းချက်ကို လောလောဆယ် တွက်ချက်၍ မရသေးပါ။")}</p>
       {outlook?.available ? <>
         <p><strong>{t("NOT a forecast", "ခန့်မှန်းချက် မဟုတ်ပါ")}</strong> — {outlookText(outlook, lang)}</p>
@@ -75,30 +76,41 @@ export function ObservationBrief({ result, lang, chart, details }: { result: Obs
         )}</p>}
       </> : <p>{unavailableReason(outlook?.reason, lang) ?? t("A historical pattern for the coming dates is not available for this indicator.", "ဤညွှန်ကိန်းအတွက် လာမည့်ရက်များ၏ ယခင်နှစ်ပုံစံ မရရှိနိုင်ပါ။")}</p>}
       <p className="observation-brief-note">{answerFormat.noModelNote[lang]}</p>
-    </section>
+    </BriefSection>
 
-    <section className="observation-brief-section" aria-labelledby="brief-prepare">
-      <p className="workspace-eyebrow">{t("5 · HOW TO PREPARE", "၅ · မည်သို့ ပြင်ဆင်ရမည်နည်း")}</p>
-      <h3 id="brief-prepare">{t("Preparation notes", "ပြင်ဆင်ရန် မှတ်စုများ")}</h3>
+    <BriefSection id="prepare" uid={uid} open={!!open.prepare} onToggle={() => toggle("prepare")} eyebrow={t("5 · HOW TO PREPARE", "၅ · မည်သို့ ပြင်ဆင်ရမည်နည်း")} title={t("Preparation notes", "ပြင်ဆင်ရန် မှတ်စုများ")} headingId="brief-prepare" openLabel={t("Open section", "အပိုင်းကို ဖွင့်ရန်")} closeLabel={t("Close section", "အပိုင်းကို ပိတ်ရန်")}>
       <p className="observation-brief-note">{answerFormat.decisionSupportStatus?.[lang]}</p>
       <div className="observation-brief-cards">{cards.map(card => <article key={card.id}><h4>{card.title}</h4><p>{card.text}</p><p><strong>{t("Reason", "အကြောင်းရင်း")}:</strong> {card.reason}</p><p><strong>{t("Uncertainty", "မသေချာမှု")}:</strong> {card.uncertainty}</p></article>)}</div>
-    </section>
+    </BriefSection>
 
-    <section className="observation-brief-section" aria-labelledby="brief-graph">
-      <p className="workspace-eyebrow">{t("6 · THE GRAPH", "၆ · ဂရပ်")}</p>
-      <h3 id="brief-graph">{t("Daily observations", "နေ့စဉ် တိုင်းတာချက်များ")}</h3>
+    <BriefSection id="graph" uid={uid} open={!!open.graph} onToggle={() => toggle("graph")} eyebrow={t("6 · THE GRAPH", "၆ · ဂရပ်")} title={t("Daily observations", "နေ့စဉ် တိုင်းတာချက်များ")} headingId="brief-graph" openLabel={t("Open section", "အပိုင်းကို ဖွင့်ရန်")} closeLabel={t("Close section", "အပိုင်းကို ပိတ်ရန်")}>
       <p>{t("Use the graph to check the daily readings behind the summary. Gaps are missing days, not zero.", "အကျဉ်းချုပ်၏ နောက်ကွယ်ရှိ နေ့စဉ်တန်ဖိုးများကို ဂရပ်ဖြင့် စစ်ပါ။ လစ်လပ်နေရာများသည် ဒေတာမရှိသော ရက်များဖြစ်ပြီး သုည မဟုတ်ပါ။")}</p>
       <div className="workspace-chart">{chart}</div>
-    </section>
+    </BriefSection>
 
-    <section className="observation-brief-section" aria-labelledby="brief-source">
-      <p className="workspace-eyebrow">{t("7 · SOURCE AND LIMITS", "၇ · ရင်းမြစ်နှင့် ကန့်သတ်ချက်များ")}</p>
-      <h3 id="brief-source">{t("Source and limits", "ရင်းမြစ်နှင့် ကန့်သတ်ချက်များ")}</h3>
+    <BriefSection id="source" uid={uid} open={!!open.source} onToggle={() => toggle("source")} eyebrow={t("7 · SOURCE AND LIMITS", "၇ · ရင်းမြစ်နှင့် ကန့်သတ်ချက်များ")} title={t("Source and limits", "ရင်းမြစ်နှင့် ကန့်သတ်ချက်များ")} headingId="brief-source" openLabel={t("Open section", "အပိုင်းကို ဖွင့်ရန်")} closeLabel={t("Close section", "အပိုင်းကို ပိတ်ရန်")}>
       <p>{spatialBasisName(result.spatialBasis?.kind ?? "unknown", lang)}. {t("A point or window sample is not an average for the whole township or region.", "နေရာအမှတ် သို့မဟုတ် နမူနာဝင်းသည် မြို့နယ် သို့မဟုတ် ဒေသတစ်ခုလုံး၏ ပျမ်းမျှ မဟုတ်ပါ။")}</p>
       {details}
       <p className="observation-brief-disclaimer">{answerFormat.disclaimer[lang]}</p>
-    </section>
+    </BriefSection>
   </div>;
+}
+
+function BriefSection({ id, uid, open, onToggle, eyebrow, title, headingId, openLabel, closeLabel, children }: { id: BriefSectionId; uid: string; open: boolean; onToggle: () => void; eyebrow: string; title: string; headingId: string; openLabel: string; closeLabel: string; children: ReactNode }) {
+  const panelId = `${uid}-${id}`;
+  return <section className={`observation-brief-section${open ? " is-open" : ""}`} aria-labelledby={headingId}>
+    <button type="button" className="observation-brief-toggle" aria-expanded={open} aria-controls={panelId} onClick={onToggle}>
+      <span className="observation-brief-toggle-copy">
+        <span className="workspace-eyebrow">{eyebrow}</span>
+        <h3 id={headingId}>{title}</h3>
+      </span>
+      <span className="observation-brief-arrow" aria-hidden="true"><ChevronDown size={18} /></span>
+      <span className="sr-only">{open ? closeLabel : openLabel}</span>
+    </button>
+    <div id={panelId} className="observation-brief-panel" role="region" aria-labelledby={headingId} inert={!open}>
+      <div className="observation-brief-panel-inner">{children}</div>
+    </div>
+  </section>;
 }
 
 function comparisonText(comparison: NonNullable<ObservationResponse["context"]>["comparison"], lang: "en" | "my") {

@@ -36,6 +36,14 @@ describe("observation brief", () => {
     expect(markup).toContain("lower than usual");
     expect(markup).toContain(answerFormat.disclaimer.en);
     expect(markup).not.toContain("will rain");
+    expect(markup).toContain('aria-expanded="false"');
+    expect(markup).not.toContain('aria-expanded="true"');
+  });
+
+  it("keeps each brief section closed until its arrow is used", () => {
+    const markup = renderToStaticMarkup(createElement(ObservationBrief, { result, lang: "en", chart: createElement("div", null, "GRAPH"), details: createElement("p", null, "SOURCE DETAILS") }));
+    expect(markup.match(/aria-expanded="false"/g)?.length).toBe(7);
+    expect(markup).toContain("Click the arrow to open the full note.");
   });
 
   it("keeps the same seven sections in Myanmar", () => {
