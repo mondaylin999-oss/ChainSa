@@ -17,6 +17,7 @@ import { saveSearch, type HistoryCard } from "@/features/explorer/history/store"
 import { useSearchHistory } from "@/features/explorer/history/useSearchHistory";
 import { HistoryCards } from "@/features/explorer/history/HistoryCards";
 import { ObservationBrief } from "@/features/explorer/components/ObservationBrief";
+import type { ExploreChatContext } from "@/features/earthlens-chat/explore-context";
 import { ReferenceHome } from "./reference-home";
 import { SettingsMenu } from "./settings-menu";
 
@@ -277,12 +278,22 @@ export default function Page() {
   }
 
   const t = (en: string, my: string) => lang === "my" ? my : en;
+  const township = catalog?.townships.find(item => item.id === townshipId);
+  const exploreChat: ExploreChatContext = {
+    view,
+    topicId: view === "explore" ? activeTopic : undefined,
+    datasetId: view === "explore" ? datasetId || undefined : undefined,
+    start: view === "explore" ? draftStart || undefined : undefined,
+    end: view === "explore" ? draftEnd || undefined : undefined,
+    townshipName: view === "explore" && township ? (lang === "my" ? township.nameMy : township.name) : undefined,
+    applied: view === "explore" && Boolean(result && !dirty),
+  };
 
   if (view === "home") return (
     <main className="earthlens-app" lang={lang}>
       <ReferenceHome historyPreview={{ cards: history.cards, loading: history.loading, error: history.error, busyId: history.busyId }} onHistory={historyAction} lang={lang} onExplore={(topic) => { if (topic) setActiveTopic(topic); setView("explore"); }} onAsk={() => setChatOpen(true)} onRegion={(id) => { chooseRegion(id); setView("explore"); }} onLanguage={selectLanguage} />
       <button className="floating-ai-launcher button-primary" aria-expanded={chatOpen} aria-controls="floating-ai-panel" onClick={() => setChatOpen(open => !open)}><MessageCircle size={18} /> {lang === "my" ? "AI စကားပြော" : "AI chat"}</button>
-      {chatOpen && <section id="floating-ai-panel" className="floating-ai-panel" role="dialog" aria-label="EarthLens AI chat" onKeyDown={event => { if (event.key === "Escape") setChatOpen(false); }}><button className="floating-ai-close button-secondary" onClick={() => setChatOpen(false)} aria-label="Close chat" title="Close chat"><span aria-hidden="true">×</span></button><ChatPanel lang={lang} selectedRegionId={regionId} inputRef={chatInputRef} /></section>}
+      {chatOpen && <section id="floating-ai-panel" className="floating-ai-panel" role="dialog" aria-label={lang === "my" ? "ChainSa AI စကားပြော" : "ChainSa AI chat"} onKeyDown={event => { if (event.key === "Escape") setChatOpen(false); }}><button className="floating-ai-close button-secondary" onClick={() => setChatOpen(false)} aria-label={lang === "my" ? "စကားပြော ပိတ်ရန်" : "Close chat"} title={lang === "my" ? "စကားပြော ပိတ်ရန်" : "Close chat"}><span aria-hidden="true">×</span></button><ChatPanel lang={lang} selectedRegionId={regionId} explore={exploreChat} inputRef={chatInputRef} /></section>}
     </main>
   );
 
@@ -327,7 +338,7 @@ export default function Page() {
         chart={<DataChart lang={lang} state={dirty ? "initial" : chartState} result={result} error={chartError} onRetry={applySelection} />}
         details={<WorkspaceDetails lang={lang} result={result} dataset={selectedDataset} />}
       />
-      {view === "explore" && <><button className="floating-ai-launcher button-primary" aria-expanded={chatOpen} aria-controls="floating-ai-panel" onClick={()=>setChatOpen(open=>!open)}><MessageCircle size={18}/>{t("AI chat", "AI စကားပြော")}</button>{chatOpen && <section id="floating-ai-panel" className="floating-ai-panel" role="dialog" aria-label="EarthLens AI chat" onKeyDown={event=>{if(event.key==="Escape")setChatOpen(false);}}><button className="floating-ai-close button-secondary" onClick={()=>setChatOpen(false)} autoFocus aria-label="Close chat" title="Close chat"><span aria-hidden="true">×</span></button><ChatPanel lang={lang} selectedRegionId={regionId} inputRef={chatInputRef}/></section>}</>}
+      {view === "explore" && <><button className="floating-ai-launcher button-primary" aria-expanded={chatOpen} aria-controls="floating-ai-panel" onClick={()=>setChatOpen(open=>!open)}><MessageCircle size={18}/>{t("AI chat", "AI စကားပြော")}</button>{chatOpen && <section id="floating-ai-panel" className="floating-ai-panel" role="dialog" aria-label={lang==="my"?"ChainSa AI စကားပြော":"ChainSa AI chat"} onKeyDown={event=>{if(event.key==="Escape")setChatOpen(false);}}><button className="floating-ai-close button-secondary" onClick={()=>setChatOpen(false)} autoFocus aria-label={lang==="my"?"စကားပြော ပိတ်ရန်":"Close chat"} title={lang==="my"?"စကားပြော ပိတ်ရန်":"Close chat"}><span aria-hidden="true">×</span></button><ChatPanel lang={lang} selectedRegionId={regionId} explore={exploreChat} inputRef={chatInputRef}/></section>}</>}
     </main>
   );
 }

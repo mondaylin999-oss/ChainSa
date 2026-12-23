@@ -1,7 +1,9 @@
 import "server-only";
 import type { ChatErrorBody, ChatResponseBody, Lang, ParamKey } from "../types";
 import { detectRegion, getRegion } from "../regions";
-import { audienceOf, detectLimitations, detectParams, detectTopics, isEnvironmentalQuestion } from "../params";
+import { audienceOf, detectLimitations, detectParams, detectTopics, isEnvironmentalQuestion, namedParams } from "../params";
+import { datasetParam, exploreViewNote, sanitizeExploreContext, topicFocus } from "../explore-context";
+import { viewPeriodFacts } from "./explore-view";
 import { detectLang } from "../i18n";
 import { answerFormat as defaultFormat, type AnswerFormat } from "../config/answer-format";
 import { getConfig, type ServerConfig } from "./env";
@@ -34,21 +36,31 @@ export async function answerChat(req: ValidChatRequest, deps: HandlerDeps = {}):
   const cfg = deps.config ?? getConfig();
   const fmt = deps.format ?? defaultFormat;
   const message = sanitizeText(req.message);
-  const lang: Lang = detectLang(message, req.lang ?? "en");
+  // The site language wins when the visitor has switched the page to Myanmar.
+  const lang: Lang = req.lang === "my" ? "my" : detectLang(message, req.lang ?? "en");
   const named = detectRegion(message);
-  if (!isEnvironmentalQuestion(message, Boolean(named))) return answerGeneral(message, lang, req, cfg, fmt, deps);
+  const explore = sanitizeExploreContext(req.explore);
+  const viewing = explore?.view === "explore" && Boolean(explore.datasetId || explore.topicId);
+  if (!isEnvironmentalQuestion(message, Boolean(named)) && !viewing) return answerGeneral(message, lang, req, cfg, fmt, deps);
   const selected = getRegion(req.selectedRegionId);
   // Never guess a location: without one named in the question or selected on the map, ask for it.
   if (!named && !selected) return answerNeedsRegion(lang, fmt);
   const region = (named ?? selected)!;
   const regionSource: "question" | "map" = named ? "question" : "map";
   const mapRegionName = named && selected && selected.id !== named.id ? (lang === "my" ? selected.nameMy : selected.name) : null;
-  const detected = detectParams(message);
+  const asked = namedParams(message);
+  const viewedParam = viewing ? datasetParam(explore?.datasetId) : undefined;
+  const detected = asked.length ? detectParams(message) : viewedParam ? [viewedParam] : detectParams(message);
   const params: ParamKey[] = [...CORE_PARAMS, ...(detected.includes("fires") ? (["fires"] as ParamKey[]) : [])];
-  const topics = detectTopics(message);
+  const namedTopics = detectTopics(message);
+  const questionNamesTopic = namedTopics.length !== 3 || namedTopics[0] !== "agriculture" || /drought|flood|farm|crop|rice|မိုးခေါင်|ရေကြီး|စိုက်|လယ်|စပါး/.test(message.toLowerCase());
+  const focusedTopics = viewing ? topicFocus(explore?.topicId) : [];
+  const topics = questionNamesTopic || !focusedTopics.length ? namedTopics : focusedTopics;
   // MODIS NDVI only for vegetation, crop, farming and drought questions (not every default topic).
   const wantsVegetation = detected.includes("vegetation");
-  const limitations = detectLimitations(message, region.id, lang);
+  const placeName = lang === "my" ? region.nameMy : region.name;
+  const viewNote = exploreViewNote(explore, lang, placeName);
+  const limitations = [...detectLimitations(message, region.id, lang), ...(viewNote ? [viewNote] : [])];
 
   const [g0, a0, veg] = await Promise.all([
     buildGrounding(region, params, lang, { fetchImpl: deps.fetchImpl, firmsMapKey: cfg.firmsMapKey, nasaTimeoutMs: cfg.nasaTimeoutMs, powerBaseUrl: cfg.powerBaseUrl, today: deps.today }),
@@ -60,9 +72,12 @@ export async function answerChat(req: ValidChatRequest, deps: HandlerDeps = {}):
     ? { ...g0, facts: [...g0.facts, ...veg.facts.filter((f) => f.kind === "observation")], sources: [...g0.sources, ...veg.sources], notes: [...g0.notes, ...veg.notes], nasaDataAvailable: g0.nasaDataAvailable || veg.facts.length > 0 }
     : g0;
   const a = veg ? { ...a0, facts: [...a0.facts, ...veg.facts.filter((f) => f.kind === "comparison")] } : a0;
+  const viewed = viewing ? await viewPeriodFacts({ context: explore, region, lang, timeoutMs: cfg.nasaTimeoutMs, powerBaseUrl: cfg.powerBaseUrl, fetchImpl: deps.fetchImpl }) : { facts: [], note: "" };
+  if (viewed.facts.length) g.facts = [...g.facts, ...viewed.facts];
+  if (viewed.note) g.notes = [...g.notes, viewed.note];
   const outlook = await getValidatedOutlook(region, a.outlookWindow);
   const recs = buildRecommendations(a, lang);
-  const nasaDataAvailable = g.nasaDataAvailable || a.available;
+  const nasaDataAvailable = g.nasaDataAvailable || a.available || viewed.facts.length > 0;
 
   // Structured presentation, built only from NASA facts (never by the AI).
   // detectTopics returns all three topics when the question names none; cards should follow the question.
@@ -96,7 +111,7 @@ export async function answerChat(req: ValidChatRequest, deps: HandlerDeps = {}):
       observations: [...g.facts, ...a.facts.filter((f) => f.kind === "observation")],
       comparisons: a.facts.filter((f) => f.kind === "comparison"),
       historical: a.facts.filter((f) => f.kind === "historical"),
-      assessment: a, recommendations: recs, limitations, notes: g.notes, format: fmt,
+      assessment: a, recommendations: recs, limitations, notes: g.notes, format: fmt, viewNote: [viewNote, viewed.note].filter(Boolean).join(" "),
     });
     const chain = await runProviderChain(
       buildMessages(system, req.history, message),

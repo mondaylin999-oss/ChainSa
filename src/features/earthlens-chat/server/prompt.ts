@@ -28,6 +28,7 @@ export interface PromptInput {
   limitations: string[];
   notes: string[];
   format: AnswerFormat;
+  viewNote?: string;
 }
 
 /**
@@ -40,6 +41,7 @@ export function buildSystemPrompt(p: PromptInput): string {
   return [
     "You are EarthLens, an assistant that explains NASA Earth-observation data about Myanmar to farmers and non-technical people.",
     `Region: ${p.region.name} (${p.region.nameMy}). Audience: ${p.audience}. Priority topics for this question: ${p.topics.join(", ")}.`,
+    ...(p.viewNote ? [p.viewNote, "Answer about that current view when the question does not name a different place or indicator."] : []),
     "",
     "RECENT NASA OBSERVATIONS (past, measured/modelled):",
     ...p.observations.map(factLine),

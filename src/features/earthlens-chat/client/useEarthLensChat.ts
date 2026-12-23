@@ -2,6 +2,7 @@
 
 import { useCallback, useRef, useState } from "react";
 import type { ChatErrorBody, ChatResponseBody, Lang } from "../types";
+import type { ExploreChatContext } from "../explore-context";
 
 export interface UiMessage {
   role: "user" | "assistant";
@@ -14,11 +15,12 @@ export interface UseChatOptions {
   endpoint?: string;
   lang: Lang;
   selectedRegionId?: string;
+  explore?: ExploreChatContext;
   rateLimitedText: string;
 }
 
 /** Browser-side chat state. Talks only to our own API route — no keys or provider URLs here. */
-export function useEarthLensChat({ endpoint = "/api/earthlens-chat", lang, selectedRegionId, rateLimitedText }: UseChatOptions) {
+export function useEarthLensChat({ endpoint = "/api/earthlens-chat", lang, selectedRegionId, explore, rateLimitedText }: UseChatOptions) {
   const [messages, setMessages] = useState<UiMessage[]>([]);
   const [busy, setBusy] = useState(false);
   const sessionId = useRef<string>(typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : String(Date.now()));
@@ -38,7 +40,7 @@ export function useEarthLensChat({ endpoint = "/api/earthlens-chat", lang, selec
         const res = await fetch(endpoint, {
           method: "POST",
           headers: { "content-type": "application/json" },
-          body: JSON.stringify({ message, lang, selectedRegionId, history, sessionId: sessionId.current }),
+          body: JSON.stringify({ message, lang, selectedRegionId, explore, history, sessionId: sessionId.current }),
         });
         const data = (await res.json()) as ChatResponseBody | ChatErrorBody;
         if (!res.ok || "error" in data) {
@@ -52,7 +54,7 @@ export function useEarthLensChat({ endpoint = "/api/earthlens-chat", lang, selec
         setBusy(false);
       }
     },
-    [busy, endpoint, lang, messages, rateLimitedText, selectedRegionId],
+    [busy, endpoint, explore, lang, messages, rateLimitedText, selectedRegionId],
   );
 
   return { messages, busy, send, clear: () => setMessages([]) };

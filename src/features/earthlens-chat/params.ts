@@ -22,8 +22,8 @@ export const PARAMS: Record<ParamKey, ParamInfo> = {
 const FARM = /farm|crop|rice|paddy|လယ်|စပါး/;
 const COAST = /fish|boat|sea|coast|ငါး|လှေ/;
 
-/** Which NASA parameters a question needs. Rules copied from the demo, with SMAP/flood removed. */
-export function detectParams(text: string): ParamKey[] {
+/** Parameters the question itself names. Empty when the question names none. */
+export function namedParams(text: string): ParamKey[] {
   const t = text.toLowerCase();
   const s = new Set<ParamKey>();
   if (/rain|precip|wet|monsoon|မိုး/.test(t)) s.add("rainfall");
@@ -34,6 +34,13 @@ export function detectParams(text: string): ParamKey[] {
   if (/soil|drought|dry|မြေ/.test(t)) s.add("soilWetness");
   if (/fire|burn|smoke|hotspot|မီး/.test(t)) s.add("fires");
   if (/vegetation|ndvi|green|crop|plant|forest|harvest|paddy|rice|farm|agri|seed|drought|လယ်|စိုက်|အပင်|သစ်ပင်|စိမ်း|သီးနှံ|စပါး|သစ်တော|မိုးခေါင်/.test(t)) s.add("vegetation");
+  return [...s];
+}
+
+/** Which NASA parameters a question needs. Rules copied from the demo, with SMAP/flood removed. */
+export function detectParams(text: string): ParamKey[] {
+  const t = text.toLowerCase();
+  const s = new Set<ParamKey>(namedParams(text));
   if (!s.size) {
     if (COAST.test(t)) { s.add("rainfall"); s.add("wind"); }
     else { s.add("rainfall"); s.add("temperature"); s.add("humidity"); }

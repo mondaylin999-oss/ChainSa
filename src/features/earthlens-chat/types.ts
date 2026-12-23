@@ -47,6 +47,16 @@ export interface ChatRequestBody {
   lang?: Lang;
   /** Region currently selected on the map, used when the question names no region. */
   selectedRegionId?: string;
+  /** Category, indicator and dates currently open in Explore. */
+  explore?: {
+    view: "home" | "explore" | "history" | "saved";
+    topicId?: string;
+    datasetId?: string;
+    start?: string;
+    end?: string;
+    townshipName?: string;
+    applied?: boolean;
+  };
   history?: ChatHistoryItem[];
   sessionId?: string;
 }

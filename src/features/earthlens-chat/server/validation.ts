@@ -14,6 +14,18 @@ export const chatRequestSchema = z
     message: z.string().trim().min(1, "Message is empty.").max(MAX_MESSAGE_CHARS, `Message is longer than ${MAX_MESSAGE_CHARS} characters.`),
     lang: z.enum(["en", "my"]).optional(),
     selectedRegionId: z.enum(regionIds).optional().or(z.literal("").transform(() => undefined)),
+    explore: z
+      .object({
+        view: z.enum(["home", "explore", "history", "saved"]),
+        topicId: z.string().max(40).optional(),
+        datasetId: z.string().max(80).optional(),
+        start: z.string().max(10).optional(),
+        end: z.string().max(10).optional(),
+        townshipName: z.string().max(80).optional(),
+        applied: z.boolean().optional(),
+      })
+      .strict()
+      .optional(),
     history: z
       .array(
         z.object({
