@@ -16,6 +16,7 @@ import { selectionKey, responseMatchesSelection, type ObservationSelection } fro
 import { saveSearch, type HistoryCard } from "@/features/explorer/history/store";
 import { useSearchHistory } from "@/features/explorer/history/useSearchHistory";
 import { HistoryCards } from "@/features/explorer/history/HistoryCards";
+import { ObservationBrief } from "@/features/explorer/components/ObservationBrief";
 import { ReferenceHome } from "./reference-home";
 import { SettingsMenu } from "./settings-menu";
 
@@ -295,7 +296,7 @@ export default function Page() {
         {view === "saved" && savedSearch ? <>
           <div className="history-snapshot-header"><div><h2>{lang === "my" ? savedSearch.card.locationMy : savedSearch.card.location}</h2><p>{lang === "my" ? "သိမ်းထားသည့်ရက်" : "Saved"}: {new Date(savedSearch.card.savedAt).toLocaleString()} · {lang === "my" ? "သိမ်းထားသော အချက်အလက်" : "Saved snapshot"}</p></div><div className="history-actions"><button className="button-primary" disabled={!!history.busyId} onClick={() => void history.download(savedSearch.card.id)}>{history.busyId ? t("Preparing…", "ပြင်ဆင်နေသည်…") : t("Download PDF", "PDF ဖိုင် ဒေါင်းလုဒ်ရန်")}</button><button className="button-secondary" onClick={exploreSaved}>{lang === "my" ? "အချက်အလက်အသစ် ပြန်ရှာရန်" : "Explore current data"}</button></div></div>
           {history.error && <p className="history-notice" role="alert">{history.error}</p>}
-          <DataChart lang={lang} state="ready" result={savedSearch.result} error="" onRetry={exploreSaved} />
+          <ObservationBrief result={savedSearch.result} lang={lang} chart={<DataChart lang={lang} state="ready" result={savedSearch.result} error="" onRetry={exploreSaved} />} details={<WorkspaceDetails lang={lang} result={savedSearch.result} dataset={savedSearch.result.dataset} />} />
         </> : <HistoryCards cards={history.cards} loading={history.loading} error={history.error} busyId={history.busyId} lang={lang} onOpen={id => void openSaved(id)} onDownload={id => void history.download(id)} onDelete={id => void history.remove(id)} onClear={() => void history.clear()} />}
       </div>
     </main>

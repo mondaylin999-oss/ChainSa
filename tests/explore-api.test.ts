@@ -80,7 +80,9 @@ describe("explore observations API", () => {
     expect(data.missingCount).toBe(2);
     expect(data.summary).toMatchObject({ count: 1, mean: 3.2, min: 3.2, max: 3.2 });
     expect(data.geographicCoverage).toContain("not a state/region-wide or township-wide average");
-    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(fetch).toHaveBeenCalledTimes(2);
+    expect(data.context.comparison.available).toBe(false);
+    expect(data.context.outlook.forecastAvailable).toBe(false);
   });
   it("accepts a multi-decade NASA POWER range and preserves missing days",async()=>{
     vi.stubGlobal("fetch",vi.fn(async()=>Response.json({properties:{parameter:{PRECTOTCORR:{19890101:2,20261114:3}}},parameters:{PRECTOTCORR:{units:"mm/day"}}})));

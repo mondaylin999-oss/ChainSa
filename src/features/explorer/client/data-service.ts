@@ -1,5 +1,8 @@
 import type { DatasetDefinition, TopicId } from "../catalog";
 import type { Region } from "../../earthlens-chat/regions";
+import type { ObservationContext } from "../brief/observation-context";
+
+export type { ObservationContext };
 
 export interface Township { id: string; regionId: string; name: string; nameMy: string }
 
@@ -47,6 +50,8 @@ export interface ObservationResponse {
   missingCount: number;
   spatialSelection?: "polygon-mean" | "representative-point";
   qaPolicy?: string;
+  /** Past-year comparison and historical pattern. Absent when this product has no comparable record. */
+  context?: ObservationContext;
 }
 
 export async function fetchExploreCatalog(signal?: AbortSignal): Promise<ExploreCatalog> {

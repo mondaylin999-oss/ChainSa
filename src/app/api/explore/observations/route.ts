@@ -17,6 +17,7 @@ import { SWOT_DATASETS, SWOT_START, fetchReachSeries, findNearestReach, swotObse
 import { MAX_SEASONAL_DATES, WATER_WINDOW, excessWaterKm2, fetchDrySeason, fetchWaterComposites, monthlyWaterShare, referenceWater, waterAreaKm2, waterPersistence, waterSharePct } from "@/features/explorer/server/modis-water";
 import { CLIMATE_PARAMETERS, ClimatePeriodError, fetchClimateIndicator, type ClimateIndicatorId } from "@/features/explorer/server/climate-indicators";
 import { POWER_BREAK_NOTE, crossesPowerBreak } from "@/features/earthlens-chat/server/nasa/power-homogeneity";
+import { buildPowerObservationContext } from "@/features/explorer/server/observation-context";
 
 export const runtime = "nodejs";
 // Public NASA ORNL subsets take 30–60 s per request and urban indicators need several in sequence.
@@ -285,16 +286,29 @@ export async function POST(request: Request) {
       return { date, value: valuesByDate.get(date) ?? null };
     });
     const values = observations.map((observation) => observation.value);
+    const unit = result.units[dataset.parameter] || dataset.unit;
+    const context = await buildPowerObservationContext({
+      parameter: dataset.parameter,
+      unit,
+      lat: location.lat,
+      lon: location.lon,
+      start,
+      end,
+      observations,
+      timeoutMs: config.nasaTimeoutMs,
+      powerBaseUrl: config.powerBaseUrl,
+    });
     return Response.json({
       observations,
       summary: summarize(values),
-      dataset: { ...dataset, unit: result.units[dataset.parameter] || dataset.unit },
+      dataset: { ...dataset, unit },
       region: regionInfo,
       location,
       spatialBasis: point,
       period: { start, end },
       source: dataset.source,
       geographicCoverage: pointNote,
+      context,
       ...(crossesPowerBreak(dataset.parameter.split(","), start) ? { dataWarning: POWER_BREAK_NOTE } : {}),
       observedAt: new Date().toISOString(),
       missingCount: values.filter((value) => value === null).length,

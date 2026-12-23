@@ -112,6 +112,17 @@
 .workspace-chart-help {padding:15px 0;color:var(--et-c3b6ff,#c3b6ff);font-size:12px}
 .workspace-chart-help p {font-size:12px;line-height:1.8;color:var(--et-a6b3d0,#acb9cf)}
 .workspace-chart-help summary,.workspace-source-details summary {cursor:pointer;line-height:1.7}
+.observation-brief {display:grid;gap:18px}
+.observation-brief-section {border:1px solid var(--et-1f2b52,#26324c);border-radius:14px;background:var(--et-0c1532,#0c1532);padding:16px 18px}
+.observation-brief-section h3 {margin:6px 0 10px;color:var(--et-ffffff,#fff);font-size:18px;font-weight:600}
+.observation-brief-section h4 {margin:0 0 8px;color:var(--et-e9edfa,#e9edfa);font-size:14px}
+.observation-brief-section p {margin:0 0 10px;color:var(--et-c5cee8,#c5cee8);font-size:13px;line-height:1.75}
+.observation-brief-section p:last-child {margin-bottom:0}
+.observation-brief-note,.observation-brief-disclaimer {color:var(--et-a6b3d0,#acb9cf)!important;font-size:12px!important}
+.observation-brief-cards {display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+.observation-brief-cards article {border:1px solid var(--et-1f2b52,#26324c);border-radius:12px;background:var(--et-0a1228,#0a1228);padding:14px}
+.observation-brief .workspace-result-summary {margin:12px 0 0}
+.observation-brief .workspace-chart {margin-top:8px}
 .workspace-top-navigation {max-width:1800px;margin:0 auto;padding:18px 3vw 0}
 .workspace-top-navigation .workspace-home-link {margin:0;font-size:12px}
 .workspace-redesign .floating-ai-launcher {font-size:12px;padding:12px 16px}

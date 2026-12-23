@@ -5,9 +5,10 @@ import { ArrowRight, Check, ChevronLeft, ChevronRight, ChevronDown, Search, MapP
 import { TOPICS, type TopicId, type TopicIndicator } from "../catalog";
 import { REGIONS } from "../../earthlens-chat/regions";
 import type { ExploreCatalog, ObservationResponse, ObservationSelection } from "../client/data-service";
-import { categoryName, indicatorName, indicatorDescription, spatialBasisName, workspaceError } from "../workspace-copy";
+import { categoryName, indicatorName, indicatorDescription, workspaceError } from "../workspace-copy";
 import { selectionError } from "../workspace-selection";
 import { MyanmarMap } from "./MyanmarMap";
+import { ObservationBrief } from "./ObservationBrief";
 import "./data-workspace.css";
 
 export interface DataWorkspaceProps {
@@ -37,9 +38,6 @@ export function DataWorkspace(p:DataWorkspaceProps) {
  const dateMax=ds?.coverage&&!ds.coverage.ongoing&&iso(ds.coverage.end)?(ds.coverage.end<today()?ds.coverage.end:today()):today();
  const selection:ObservationSelection={topicId:p.activeTopic,regionId:p.regionId,townshipId:p.townshipId||undefined,datasetId:p.datasetId,start:p.start,end:p.end};
  const validation=selectionError(selection,ds,p.locationMode);
- const valid=result?.observations.filter(o=>o.value!==null&&Number.isFinite(o.value)).sort((a,b)=>a.date.localeCompare(b.date))??[];
- const latest=valid.at(-1);
- const actual=valid.length?`${valid[0].date} — ${latest!.date}`:t("No valid observations","မှန်ကန်သော တိုင်းတာချက် မရှိပါ");
  const count=catalog?.datasets.length??TOPICS.flatMap(topic=>topic.indicators).length;
  function status(id:string){const d=catalog?.datasets.find(x=>x.id===id);return !d?t("Loading","ရယူနေသည်"):d.available?t("Available","ရရှိနိုင်သည်"):d.setupRequired?t("Setup required","ချိတ်ဆက်ရန်လိုသည်"):t("Unavailable","မရရှိနိုင်ပါ");}
  return <div className="workspace-shell">
@@ -79,15 +77,14 @@ export function DataWorkspace(p:DataWorkspaceProps) {
     {region&&<div className="workspace-map-selection"><MapPin size={15}/><span>{place} · {p.locationMode==="township"&&p.townshipId?t("Township","မြို့နယ်"):t("Regional reference point","ဒေသကိုယ်စားပြု တည်နေရာ")}</span><button onClick={()=>p.onRegion("")}>{t("Clear","ရှင်းရန်")}</button></div>}
    </section>
   <section className="workspace-results" aria-label={t("Observation results","တိုင်းတာချက် ရလဒ်များ")} aria-busy={p.loading}>
-   <header className="workspace-results-heading"><div><p className="workspace-eyebrow">{t("OBSERVATION SERIES","တိုင်းတာချက် စီးရီး")}</p><h2>{result?label(result.dataset.id,result.dataset.label):t("Your chart will appear here","သင့်ဂရပ်ကို ဤနေရာတွင် ပြမည်")}</h2></div>{result?<span className="workspace-state is-applied"><Check size={15}/>{t("NASA observations","NASA တိုင်းတာချက်များ")}</span>:<ChartNoAxesCombined size={22} className="workspace-chart-heading-icon" aria-hidden="true"/>}</header>
-   {result&&<dl className="workspace-result-summary"><div><dt>{t("Selected location","ရွေးထားသော တည်နေရာ")}</dt><dd>{lang==="my"?(result.location??result.region).nameMy:(result.location??result.region).name}</dd></div><div><dt>{t("Latest valid observation","နောက်ဆုံး မှန်ကန်သော တိုင်းတာချက်")}</dt><dd>{latest?.value??"—"} {result.dataset.unit}<small>{latest?.date??"—"}</small></dd></div><div><dt>{t("Requested dates","တောင်းဆိုထားသော ကာလ")}</dt><dd>{result.period.start} — {result.period.end}</dd></div><div><dt>{t("Actual observation dates","အမှန်တကယ် တိုင်းတာထားသော ရက်များ")}</dt><dd>{actual}</dd></div><div><dt>{t("Spatial basis","နေရာအလိုက် တွက်ချက်မှုအခြေခံ")}</dt><dd>{spatialBasisName(result.spatialBasis?.kind??"unknown",lang)}<small>{t("Exact coverage in source details","အကျုံးဝင်မှုအတိအကျကို ရင်းမြစ်အသေးစိတ်တွင် ကြည့်ပါ")}</small></dd></div><div><dt>{t("Valid / missing readings","မှန်ကန် / ပျောက်နေသော တန်ဖိုးများ")}</dt><dd>{valid.length} / {result.missingCount}</dd></div></dl>}
-   <div className="workspace-chart">{p.chart}{result&&<details className="workspace-chart-help"><summary>{t("How to read this chart","ဤဇယားကို မည်သို့ဖတ်ရှုရမည်နည်း")}</summary><p>{t("Read dates from left to right and values against the measurement unit. Hover or tap to inspect an observation. Gaps mean missing readings, not zero. Trend lines describe the past; they do not forecast future conditions.","ရက်စွဲကို ဘယ်မှညာသို့ ဖတ်ပြီး တန်ဖိုးများကို ယူနစ်နှင့်တွဲကြည့်ပါ။ တိုင်းတာချက်ကို စစ်ရန် ထောက်ကြည့်ပါ သို့မဟုတ် နှိပ်ပါ။ လစ်လပ်နေရာများသည် ဒေတာမရှိခြင်းဖြစ်ပြီး သုည မဟုတ်ပါ။ လမ်းကြောင်းမျဉ်းများသည် အတိတ်ကိုသာ ဖော်ပြပြီး အနာဂတ်ကို မခန့်မှန်းပါ။")}</p></details>}</div>
+   <header className="workspace-results-heading"><div><p className="workspace-eyebrow">{t("OBSERVATION BRIEF","တိုင်းတာချက် အကျဉ်းချုပ်")}</p><h2>{result?label(result.dataset.id,result.dataset.label):t("Your brief will appear here","သင့်အကျဉ်းချုပ်ကို ဤနေရာတွင် ပြမည်")}</h2></div>{result?<span className="workspace-state is-applied"><Check size={15}/>{t("NASA observations","NASA တိုင်းတာချက်များ")}</span>:<ChartNoAxesCombined size={22} className="workspace-chart-heading-icon" aria-hidden="true"/>}</header>
+   {result&&!p.dirty?<ObservationBrief result={result} lang={lang} chart={<>{p.chart}<details className="workspace-chart-help"><summary>{t("How to read this chart","ဤဇယားကို မည်သို့ဖတ်ရှုရမည်နည်း")}</summary><p>{t("Read dates from left to right and values against the measurement unit. Hover or tap to inspect an observation. Gaps mean missing readings, not zero. Trend lines describe the past; they do not forecast future conditions.","ရက်စွဲကို ဘယ်မှညာသို့ ဖတ်ပြီး တန်ဖိုးများကို ယူနစ်နှင့်တွဲကြည့်ပါ။ တိုင်းတာချက်ကို စစ်ရန် ထောက်ကြည့်ပါ သို့မဟုတ် နှိပ်ပါ။ လစ်လပ်နေရာများသည် ဒေတာမရှိခြင်းဖြစ်ပြီး သုည မဟုတ်ပါ။ လမ်းကြောင်းမျဉ်းများသည် အတိတ်ကိုသာ ဖော်ပြပြီး အနာဂတ်ကို မခန့်မှန်းပါ။")}</p></details></>} details={p.details}/>:<div className="workspace-chart">{p.chart}</div>}
   </section>
 
-   <section className="workspace-sources" aria-label={t("Source and scientific context","ရင်းမြစ်နှင့် သိပ္ပံဆိုင်ရာ နောက်ခံအချက်အလက်")}>
+   {!result&&<section className="workspace-sources" aria-label={t("Source and scientific context","ရင်းမြစ်နှင့် သိပ္ပံဆိုင်ရာ နောက်ခံအချက်အလက်")}>
     <header><p className="workspace-eyebrow">{t("SOURCES & CONTEXT","ရင်းမြစ်နှင့် နောက်ခံအချက်အလက်")}</p><h2>{t("Detailed info","အသေးစိတ် အချက်အလက်")}</h2></header>
-    {result?p.details:<p className="workspace-source-placeholder">{t("After you apply a selection, the NASA source, observation period, spatial basis and limitations appear here.","ရွေးချယ်မှုကို အသုံးပြုပြီးပါက NASA ရင်းမြစ်၊ တိုင်းတာထားသော ကာလ၊ နေရာအခြေခံနှင့် ကန့်သတ်ချက်များကို ဤနေရာတွင် ပြမည်။")}</p>}
-   </section>
+    <p className="workspace-source-placeholder">{t("After you apply a selection, the NASA source, observation period, spatial basis and limitations appear here.","ရွေးချယ်မှုကို အသုံးပြုပြီးပါက NASA ရင်းမြစ်၊ တိုင်းတာထားသော ကာလ၊ နေရာအခြေခံနှင့် ကန့်သတ်ချက်များကို ဤနေရာတွင် ပြမည်။")}</p>
+   </section>}
    </div>
    <aside id="workspace-controls" className="workspace-controls" tabIndex={0} inert={!controlsOpen} aria-hidden={!controlsOpen} aria-label={t("Guided data selection","အဆင့်လိုက် ဒေတာရွေးချယ်ရန်")}>
     <button className="workspace-panel-toggle" aria-expanded={controlsOpen} aria-controls="workspace-controls" aria-label={t("Hide view controls","ရွေးချယ်မှုများ ဖျောက်ရန်")} title={t("Hide view controls","ရွေးချယ်မှုများ ဖျောက်ရန်")} onClick={()=>setControlsOpen(!controlsOpen)}><span>{t("Build your view","လေ့လာရန် ရွေးချယ်ပါ")}</span><ChevronRight size={17}/></button>
